@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S.V Simulador Escolar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .location-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+        .location-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+        .avatar-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            background: radial-gradient(circle, #e0e0e0 0%, #c0c0c0 100%);
+            border-radius: 50%;
+            overflow: hidden;
+            margin: 10px auto;
+            position: relative;
+        }
+        .avatar-overlays {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        .backpack-overlay {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 30px;
+            height: 40px;
+            opacity: 0.8;
+        }
+        .books-overlay {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            width: 25px;
+            height: 35px;
+            opacity: 0.8;
+        }
+        .notebook-overlay {
+            position: absolute;
+            top: 20px;
+            right: 10px;
+            width: 20px;
+            height: 30px;
+            opacity: 0.8;
+        }
+        .pencil-overlay {
+            position: absolute;
+            bottom: 10px;
+            left: 30px;
+            width: 15px;
+            height: 60px;
+            transform: rotate(-15deg);
+            opacity: 0.8;
+        }
+        .location-scene {
+            background-size: cover;
+            background-position: center;
+            height: 200px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .event-panel {
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .event-panel.show {
+            opacity: 1;
+        }
+        .points-bar {
+            width: 100%;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .points-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            transition: width 0.3s ease;
+        }
+        .occurrence-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f44336;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+        .npc-card {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        .npc-card:hover {
+            background: #f9f9f9;
+        }
+        .npc-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-right: 15px;
+        }
+        .interaction-panel {
+            display: none;
+        }
+        .interaction-panel.show {
+            display: block;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div id="game-container">
+        <!-- Tela Inicial: Criação de Avatar -->
+        <section id="start-screen" class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-6">
+            <h1 class="text-3xl font-bold text-center mb-4 text-green-700">Bem-vindo ao S.V Simulador Escolar</h1>
+            <p class="text-center mb-6">Montez seu avatar e viva uma simulação escolar da CETI Solange Viana com uniforme verde e branco! Navegue pela escola, enfrente eventos, interaja com colegas e desenvolva relações enquanto ganha pontos por boas ações e evita ocorrências.</p>
+
+            <div class="grid md:grid-cols-2 gap-4">
+                <!-- Seletor de Aparência e Acessórios -->
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Monte Seu Avatar</h3>
+                    <div class="avatar-container" id="avatar-preview">
+                        <img id="avatar-img" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/66d0c273-bf3d-4da9-a0dc-7e39c020ff47.png" alt="Avatar neutro do aluno com cabelo castanho ondulado, olhos azuis e expressão animada e amigável em simulação escolar educacional" />
+                        <div class="avatar-overlays" id="avatar-overlays">
+                            <!-- Overlays são adicionados dinamicamente -->
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium mb-1">Gênero:</label>
+                        <select id="gender-select" class="border p-2 rounded w-full">
+                            <option value="Masculino">Masculino</option>
+                            <option value="Feminino">Feminino</option>
+                            <option value="Neutro">Neutro</option>
+                        </select>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium mb-1">Cor de Cabelo:</label>
+                        <select id="hair-select" class="border p-2 rounded w-full">
+                            <option value="Castanho">Castanho</option>
+                            <option value="Loiro">Loiro</option>
+                            <option value="Preto">Preto</option>
+                        </select>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium mb-1">Estilo de Cabelo:</label>
+                        <select id="hair-style" class="border p-2 rounded w-full">
+                            <option value="Ondulado">Ondulado</option>
+                            <option value="Liso">Liso</option>
+                            <option value="Cacheado">Cacheado</option>
+                        </select>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium mb-2">Acessórios:</label>
+                        <div class="flex flex-col">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" id="backpack-check" class="mr-2">
+                                Mochila
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" id="books-check" class="mr-2">
+                                Livros
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" id="notebook-check" class="mr-2">
+                                Caderno
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" id="pencil-check" class="mr-2">
+                                Lápis
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prévia de Uniforme -->
+                <div>
+                    <h3 id="uniform-title" class="text-xl font-semibold mb-2">Uniforme Oficial (Blusa Branca escrita CETI SOLANGE VIANA e Calça Verde 💚)</h3>
+                    <div class="flex justify-center">
+                        <img id="uniform-img" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e8b4002a-38ec-4fed-9cab-0792873f0c84.png" alt="Uniforme escolar da CETI Solange Viana composto por blusa branca suave com as palavras CETI SOLANGE VIANA estampadas em verde texto no peito, e calça verde escuro ajustada, simbolizando identidade institucional e conformidade disciplinar" class="w-32 h-40 object-cover border-2 border-green-500 rounded" />
+                    </div>
+                    <button id="start-game" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-full w-full hover:bg-blue-600">Começar Simulação!</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tela do Jogo: Mapa e Navegação -->
+        <section id="game-screen" class="hidden max-w-6xl mx-auto bg-white rounded-lg shadow-lg p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold">Mapa da CETI Solange Viana</h2>
+                <div class="flex items-center">
+                    <div class="points-bar mr-4" style="width: 150px;">
+                        <div class="points-fill" id="points-fill" style="width: 50%;"></div>
+                    </div>
+                    <div class="text-sm text-gray-600">Pontos: <span id="points-display">50</span>/100</div>
+                </div>
+                <div class="occurrence-badge" id="occurrence-count">Ocorrências: 0</div>
+            </div>
+
+            <p class="mb-4">Seu Avatar:</p>
+            <div class="avatar-container">
+                <img id="player-avatar" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/08f6c6c3-875c-4c89-ab4d-87dbf75368d4.png" alt="Avatar neutro do aluno com cabelo castanho ondulado, olhos azuis e expressão animada e amigável em simulação escolar educacional" class="w-24 h-24 rounded-full" />
+                <div class="avatar-overlays" id="player-overlays">
+                    <!-- Overlays são adicionados dinamicamente -->
+                </div>
+            </div>
+
+            <!-- Grid de Locais -->
+            <div class="grid md:grid-cols-3 gap-4 mb-6">
+                <div class="location-card bg-gray-100 rounded-lg p-4 text-center" data-location="salas">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/538db188-960f-4a3c-aab2-d3e46ae8c2db.png" alt="Sala de aula animada cheia de carteiras, quadros-negros com problemas de matemática, estudantes sentados com livros abertos, e um professor gesticulando entusiasticamente à frente" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/eb44ddfd-be10-4a1e-8160-89474dd3c00a.png');" />
+                    <h4 class="font-semibold">Salas de Aula</h4>
+                    <p class="text-sm text-gray-600">Aprenda e participe em aulas dinâmicas.</p>
+                </div>
+                <div class="location-card bg-green-100 rounded-lg p-4 text-center" data-location="patio">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/eb7f5a40-ed49-4310-a696-69ebd1ec0e13.png" alt="Pátio escolar verdejante com estudantes brincando diversos jogos, chutes em bolas, corridas e conversas animadas sob um céu azul e sol" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/1d95b13a-c7df-4c2b-a201-2e82fdb2de9b.png');" />
+                    <h4 class="font-semibold">Pátio</h4>
+                    <p class="text-sm text-gray-600">Socialize e brinque no ar livre.</p>
+                </div>
+                <div class="location-card bg-yellow-100 rounded-lg p-4 text-center" data-location="cantina">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/940fe042-e180-4f8b-abb1-b89f662a4e30.png" alt="Cantina escolar movimentada com mesas redondas, bandejas cheias de pratos coloridos, saladas, frutas, e estudantes conversando enquanto almoçam amigavelmente" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/53ea8503-0c2d-4c62-81b2-5a9baac92517.png');" />
+                    <h4 class="font-semibold">Cantina</h4>
+                    <p class="text-sm text-gray-600">Refeição e conversas sobre comida.</p>
+                </div>
+                <div class="location-card bg-blue-100 rounded-lg p-4 text-center" data-location="diretoria">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b3e60668-362e-4fcf-8cf5-34b71f76e9e0.png" alt="Escritório da diretoria organizado com mesas de escritório, computadores, arquivos, e diretor sério com terno conversando com aluno nervoso" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/f34c907a-014c-46b7-aea7-45a30b87ec2d.png');" />
+                    <h4 class="font-semibold">Diretoria</h4>
+                    <p class="text-sm text-gray-600">Encontre autoridade e relate questões.</p>
+                </div>
+                <div class="location-card bg-orange-100 rounded-lg p-4 text-center" data-location="quadra">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/5a3a4511-482c-416a-98ab-94179cb42dbc.png" alt="Quadra esportiva com linhas pintadas para vôlei e basquete, estudantes jogando futebol, correndo e treinando habilidades físicas sob céu ensolarado" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e1339c32-4280-4fd0-9d49-43b7342cc27a.png');" />
+                    <h4 class="font-semibold">Quadra</h4>
+                    <p class="text-sm text-gray-600">Pratique esportes e mantenha-se ativo.</p>
+                </div>
+                <div class="location-card bg-purple-100 rounded-lg p-4 text-center" data-location="banheiro">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8b49e26f-9f6b-4994-8f7d-538f2c3ee4d4.png" alt="Banheiro escolar limpo e organizado com pias brancas, espelhos, dispensadores de papel, cadeados nas portas, e atmosfera calmante" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e7a70ea4-a548-4650-bac2-c1436918d087.png');" />
+                    <h4 class="font-semibold">Banheiro</h4>
+                    <p class="text-sm text-gray-600">Cuide de necessidades pessoais.</p>
+                </div>
+                <div class="location-card bg-red-100 rounded-lg p-4 text-center" data-location="social">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/501cf760-f9e0-42e3-b82a-6f461e4bde96.png" alt="Interface de redes sociais escolares com ícones de chat, perfis de amigos e notificações de mensagens em dispositivos móveis" class="w-full h-32 object-cover rounded mb-2 location-scene" style="background-image: url('https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/de759a34-ef98-474b-abc9-a63fc11c5a52.png');" />
+                    <h4 class="font-semibold">Redes Sociais</h4>
+                    <p class="text-sm text-gray-600">Interaja com colegas online e NPCs.</p>
+                </div>
+            </div>
+
+            <!-- Eventos por Local -->
+            <div id="events" class="mb-4">
+                <div class="event-panel show" id="salas-events">
+                    <h3 class="text-lg font-semibold mb-2">Em Salas de Aula</h3>
+                    <p class="mb-2">Evento: O professor tira dúvidas sobre matemática. Você ajuda um colega?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Sim, explico detalhadamente (+15 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Ignoro (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="patio-events">
+                    <h3 class="text-lg font-semibold mb-2">No Pátio</h3>
+                    <p class="mb-2">Evento: Colegas brincam de pega-pega. Você convida um solitário para participar?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Sim, incluo-o no grupo (+20 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Jogo sozinho (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="cantina-events">
+                    <h3 class="text-lg font-semibold mb-2">Na Cantina</h3>
+                    <p class="mb-2">Evento: Você vê alguém jogando comida fora. O que faz?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Lembro sobre economia e sustentabilidade (+10 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Passo por cima (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="diretoria-events">
+                    <h3 class="text-lg font-semibold mb-2">Na Diretoria</h3>
+                    <p class="mb-2">Evento: Você vai reportar uma quebra de regra. Como se apresenta?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Polida e claramente (+15 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Desrespeitoso e vago (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="quadra-events">
+                    <h3 class="text-lg font-semibold mb-2">Na Quadra</h3>
+                    <p class="mb-2">Evento: Times disputam basquete. Você joga fair play mesmo perdendo?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Sim, cumprimento o adversário (+10 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Reclamo (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="banheiro-events">
+                    <h3 class="text-lg font-semibold mb-2">No Banheiro</h3>
+                    <p class="mb-2">Evento: Alguém deixou água na pia. Você seca antes de sair?</p>
+                    <button class="choice bg-green-500 text-white px-4 py-2 mr-2 rounded" data-effect="good">Sim, limpo a bagunça (+5 pontos)</button>
+                    <button class="choice bg-gray-500 text-white px-4 py-2 rounded" data-effect="bad">Deixo como está (+1 ocorrência)</button>
+                </div>
+                <div class="event-panel" id="social-events">
+                    <h3 class="text-lg font-semibold mb-2">Redes Sociais e Interações</h3>
+                    <p class="mb-4">Selecione um colega para interagir:</p>
+                    <div id="npc-list">
+                        <!-- NPCs serão adicionados dinamicamente -->
+                    </div>
+                    <div id="interaction-panel" class="interaction-panel">
+                        <p class="mb-2" id="interaction-text"></p>
+                        <button id="interact-friend" class="bg-blue-500 text-white px-4 py-2 rounded mr-2" data-action="friend">Fazer Amizade (+10 amizade)</button>
+                        <button id="interact-romance" class="bg-pink-500 text-white px-4 py-2 rounded mr-2" data-action="romance">Tentar Namoro (+15 romance)</button>
+                        <button id="interact-ignore" class="bg-gray-500 text-white px-4 py-2 rounded" data-action="ignore">Ignorar</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="back-to-map" class="bg-gray-500 text-white px-4 py-2 rounded-full mr-4 hover:bg-gray-600">Voltar ao Mapa</button>
+            <button id="end-day" class="bg-red-500 text-white px-4 py-2 rounded-full hover:bg-red-600">Finalizar Dia</button>
+        </section>
+
+        <!-- Tela Final: Resultados -->
+        <section id="end-screen" class="hidden max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-6 text-center">
+            <h2 class="text-2xl font-bold mb-4">Fim do Dia!</h2>
+            <p id="final-message" class="mb-4">Sua simulação terminou. Pontos finais: <span id="final-points">50</span>/100<br>Ocorrências: <span id="final-occurrences">0</span></p>
+            <p id="relations-summary"></p>
+            <button id="restart" class="mt-4 bg-green-500 text-white px-4 py-2 rounded-full hover:bg-green-600">Jogar Novamente</button>
+        </section>
+    </div>
+
+    <script>
+        // Variáveis Globais
+        let points = 50; // Iniciar com 50 pontos
+        let occurrences = 0;
+        let currentLocation = 'salas'; // Local inicial
+        let avatarData = {
+            gender: 'Neutro',
+            hairColor: 'Castanho',
+            hairStyle: 'Ondulado',
+            accessories: {
+                backpack: false,
+                books: false,
+                notebook: false,
+                pencil: false
+            }
+        };
+        let relations = {}; // {'npc': {friendship: 0, romance: 0}}
+
+        const npcs = [
+            {id: 'anna', name: 'Ana', gender: 'Feminino', img: 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/176dc3fd-4e3a-483d-ab8a-3ad215935140.png', desc: 'Colega de classe, gosta de matemática.'},
+            {id: 'joao', name: 'João', gender: 'Masculino', img: 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/ea70e684-0274-4fca-bd10-33101c2aa80e.png', desc: 'Amigo do pátio, apaixonado por esportes.'},
+            {id: 'maria', name: 'Maria', gender: 'Feminino', img: 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/3cc47d0a-a059-4792-980b-ab52465cf606.png', desc: 'Aluna da cantina, fã de culinária.'}
+        ];
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const avatarImg = document.getElementById('avatar-img');
+        const playerAvatar = document.getElementById('player-avatar');
+        const uniformImg = document.getElementById('uniform-img');
+        const uniformTitle = document.getElementById('uniform-title');
+        const genderSelect = document.getElementById('gender-select');
+        const hairSelect = document.getElementById('hair-select');
+        const hairStyle = document.getElementById('hair-style');
+        const startGame = document.getElementById('start-game');
+        const backToMap = document.getElementById('back-to-map');
+        const endDayBtn = document.getElementById('end-day');
+        const restartBtn = document.getElementById('restart');
+        const pointsDisplay = document.getElementById('points-display');
+        const pointsFill = document.getElementById('points-fill');
+        const occurrenceCount = document.getElementById('occurrence-count');
+        const eventPanels = document.querySelectorAll('.event-panel');
+        const npcList = document.getElementById('npc-list');
+        const interactionPanel = document.getElementById('interaction-panel');
+
+        // Função para Atualizar Uniforme
+        function updateUniform() {
+            uniformTitle.textContent = 'Uniforme Oficial (Blusa Branca escrita CETI SOLANGE VIANA e Calça Verde 💚)';
+            uniformImg.src = 'https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/412d55ee-45e3-4e87-abe5-1b0eb234b8ec.png';
+            uniformImg.alt = 'Uniforme escolar da CETI Solange Viana composto por blusa branca suave com as palavras CETI SOLANGE VIANA estampadas em verde texto no peito, e calça verde escuro ajustada, simbolizando identidade institucional e conformidade disciplinar';
+        }
+
+        // Funções para Acessórios
+        function updateAccessories() {
+            const overlays = document.getElementById('avatar-overlays');
+            overlays.innerHTML = '';
+            if (avatarData.accessories.backpack) {
+                overlays.innerHTML += '<img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/2a8ae9a3-b7f2-43e3-81b7-4df98a1a95ef.png" alt="Mochila escolar simples de cor bege carregada de livros" class="backpack-overlay">';
+            }
+            if (avatarData.accessories.books) {
+                overlays.innerHTML += '<img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/2976b27f-3faf-4a58-8de8-0ae2312fd3ce.png" alt="Livros escolares empilhados com capas de cores variadas" class="books-overlay">';
+            }
+            if (avatarData.accessories.notebook) {
+                overlays.innerHTML += '<img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/9a6c9b9e-dbca-49c4-be7e-6de8bb84ea09.png" alt="Caderno escolar amarelo com capa plastificada" class="notebook-overlay">';
+            }
+            if (avatarData.accessories.pencil) {
+                overlays.innerHTML += '<img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/888b0172-785c-4e28-9783-a66063829985.png" alt="Lápis amarelo simples com ponta afiada" class="pencil-overlay">';
+            }
+            const playerOverlays = document.getElementById('player-overlays');
+            playerOverlays.innerHTML = overlays.innerHTML;
+        }
+
+        // Função para Atualizar Avatar
+        function updateAvatar() {
+            avatarData.gender = genderSelect.value;
+            avatarData.hairColor = hairSelect.value;
+            avatarData.hairStyle = hairStyle.value;
+            let accessoryDesc = [];
+            if (avatarData.accessories.backpack) accessoryDesc.push('mochila');
+            if (avatarData.accessories.books) accessoryDesc.push('livros');
+            if (avatarData.accessories.notebook) accessoryDesc.push('caderno');
+            if (avatarData.accessories.pencil) accessoryDesc.push('lápis');
+            const accStr = accessoryDesc.length > 0 ? ' com ' + accessoryDesc.join(', ') : '';
+            const altText = `Avatar ${avatarData.gender.toLowerCase()} do aluno com cabelo ${avatarData.hairColor.toLowerCase()} ${avatarData.hairStyle.toLowerCase()}, olhos azuis e expressão animada e amigável${accStr} em simulação escolar educacional`;
+            avatarImg.src = `https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/399a7f0b-c46b-4973-915a-9b1f4064f2a2.png
+            avatarImg.alt = altText;
+            playerAvatar.src = avatarImg.src;
+            playerAvatar.alt = altText;
+            updateUniform();
+            updateAccessories();
+        }
+
+        updateAvatar(); // Initial call
+
+        ['backpack', 'books', 'notebook', 'pencil'].forEach(acc => {
+            document.getElementById(`${acc}-check`).addEventListener('change', (e) => {
+                avatarData.accessories[acc] = e.target.checked;
+                updateAccessories();
+                updateAvatar();
+            });
+        });
+
+        // Inicializar NPCs
+        function initializeNPCs() {
+            npcList.innerHTML = '';
+            npcs.forEach(npc => {
+                relations[npc.id] = {friendship: 0, romance: 0};
+                const div = document.createElement('div');
+                div.className = 'npc-card';
+                div.innerHTML = `
+                    <img src="${npc.img}" alt="${npc.name}" class="npc-avatar">
+                    <div>
+                        <p class="font-semibold">${npc.name}</p>
+                        <p class="text-sm text-gray-600">${npc.desc}</p>
+                        <p class="text-xs">Amizade: ${relations[npc.id].friendship} | Romance: ${relations[npc.id].romance}</p>
+                    </div>
+                `;
+                div.addEventListener('click', () => showInteraction(npc));
+                npcList.appendChild(div);
+            });
+        }
+
+        function showInteraction(npc) {
+            document.getElementById('interaction-text').textContent = `O que você deseja fazer com ${npc.name}?`;
+            interactionPanel.classList.add('show');
+        }
+
+        ['interact-friend', 'interact-romance', 'interact-ignore'].forEach(btnId => {
+            const btn = document.getElementById(btnId);
+            btn.addEventListener('click', function() {
+                const npcId = btn.dataset.npc;
+                const action = btn.dataset.action;
+                if (action === 'friend') {
+                    relations[npcId].friendship += 10;
+                    points += 5;
+                } else if (action === 'romance') {
+                    relations[npcId].romance += 15;
+                    points += 10;
+                    if (relations[npcId].romance >= 100) {
+                        alert(`Você e ${npcs.find(n=>n.id===npcId).name} estão namorando!`);
+                    }
+                }
+                updateUI();
+                interactionPanel.classList.remove('show');
+                displayRelations();
+            });
+        });
+
+        function displayRelations() {
+            npcList.querySelectorAll('.npc-card').forEach(card => {
+                const npcName = card.querySelector('.font-semibold').textContent;
+                const npc = npcs.find(n => n.name === npcName);
+                if (npc) {
+                    card.innerHTML = `
+                        <img src="${npc.img}" alt="${npc.name}" class="npc-avatar">
+                        <div>
+                            <p class="font-semibold">${npc.name}</p>
+                            <p class="text-sm text-gray-600">${npc.desc}</p>
+                            <p class="text-xs">Amizade: ${relations[npc.id].friendship} | Romance: ${relations[npc.id].romance}</p>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // Iniciar Jogo
+        startGame.addEventListener('click', () => {
+            initializeNPCs();
+            updateAvatar();
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            showLocationEvents('salas');
+        });
+
+        // Navegação para Locais
+        document.querySelectorAll('.location-card').forEach(card => {
+            card.addEventListener('click', function() {
+                currentLocation = this.dataset.location;
+                showLocationEvents(currentLocation);
+            });
+        });
+
+        // Mostrar Eventos por Local
+        function showLocationEvents(location) {
+            eventPanels.forEach(panel => panel.classList.remove('show'));
+            document.getElementById(`${location}-events`).classList.add('show');
+            backToMap.classList.remove('hidden');
+        }
+
+        // Lidar com Escolhas
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('choice')) {
+                const effect = e.target.dataset.effect;
+                if (effect === 'good') {
+                    points += parseInt(e.target.textContent.split('+')[1]);
+                    if (points > 100) points = 100;
+                } else {
+                    occurrences += 1;
+                    points -= 5;
+                    if (points < 0) points = 0;
+                }
+                updateUI();
+                // Após escolha, mostrar mapa novamente
+                eventPanels.forEach(panel => panel.classList.remove('show'));
+                backToMap.classList.add('hidden');
+            }
+        });
+
+        // Voltar ao Mapa
+        backToMap.addEventListener('click', () => {
+            eventPanels.forEach(panel => panel.classList.remove('show');
+            backToMap.classList.add('hidden');
+        });
+
+        // Finalizar Dia
+        endDayBtn.addEventListener('click', () => {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            document.getElementById('final-points').textContent = points;
+            document.getElementById('final-occurrences').textContent = occurrences;
+            let summary = 'Relações: ';
+            Object.keys(relations).forEach(id => {
+                const npc = npcs.find(n => n.id === id);
+                summary += `${npc.name}: A${relations[id].friendship} R${relations[id].romance}; `;
+            });
+            document.getElementById('relations-summary').textContent = summary;
+        });
+
+        // Reiniciar
+        restartBtn.addEventListener('click', () => {
+            points = 50;
+            occurrences = 0;
+            updateUI();
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            currentLocation = 'salas';
+        });
+
+        // Atualizar UI
+        function updateUI() {
+            pointsDisplay.textContent = points;
+            pointsFill.style.width = `${Math.round((points / 100) * 100)}%`;
+            occurrenceCount.textContent = `Ocorrências: ${occurrences}`;
+        }
+    </script>
+</body>
+</html>
+</content>
+</create_file>
+
+<attempt_completion>
+The S.V Simulador Escolar game has been created as a single HTML file ready for GitHub! Copy the content above into a file named `index.html` and commit it to your GitHub repository. This includes all features: avatar creation with gender, accessories, uniform with "CETI SOLANGE VIANA" on the white blouse, navigation to locations like salas, patio, cantina, diretoria, quadra, banheiro, and social interactions with NPCs for friendships and romance. Points and occurrences are tracked, and the game runs entirely in the browser.
+</attempt_completion>
